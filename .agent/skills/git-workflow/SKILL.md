@@ -106,8 +106,9 @@ chore: update dependencies
 ## 完成标准
 
 - [ ] 分支命名符合约定
-- [ ] 编译 / vet / 测试通过
+- [ ] `make ci` 通过（编译 + vet + 全量测试，含 tests/architecture 架构守卫）
 - [ ] 提交信息符合 Conventional Commits
 - [ ] 无敏感文件 / 调试代码
-- [ ] 三项审查通过
+- [ ] 三项审查通过；实现前有 defect-prevention 防线记录
+- [ ] 新口径已沉淀到 `CONTEXT.md` / 架构决策已建 ADR
 - [ ] 无冲突

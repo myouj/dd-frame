@@ -15,6 +15,9 @@
 - **迁移**：`golang-migrate` + `go:embed` SQL（`migrations/`），命令见 `cmd/dbinit`
 - **技术栈**：Go 1.26 / Gin / GORM+MySQL / Redis / Viper / Zap / JWT / golang-migrate / xxl-job / Connect RPC（预留）
 - **前端**：`web/{project}/` 多项目并存，每个子目录是独立前端工程（示例：`web/projectx/`，Vue 3 + Vite + TS + Pinia + Playwright e2e）
+- **决策记忆**：业务口径沉淀在根 `CONTEXT.md`（追加式，新条目覆盖旧条目），架构选型在 `docs/adr/`；探索代码前先读这两处
+- **机器门禁**：`make ci`（编译 + vet + 全量测试）包含 `tests/architecture/` 架构守卫——分层依赖、模块隔离、迁移成对、画像校验违规会直接失败
+- **MR AI 审查**：PR 触发 `.github/workflows/ai-review.yml`（backend/frontend 双 job），产出 P0/P1/P2 评论；continue-on-error，不替代人工审查与 make ci
 
 ## 二、规范体系
 
@@ -40,13 +43,14 @@
 | `git-commit-conventions.md` | 全局 | 分支命名、Conventional Commits |
 | `frontend-conventions.md` | `web/**` | TypeScript / Vue / API 层 / Pinia / 构建 / e2e 门禁 |
 
-### Skills 索引（11 份）
+### Skills 索引（12 份）
 
 | 文件 | 何时加载 | 产出 |
 |------|----------|------|
 | `requirement-clarify` | 需求模糊、编码前对齐 | 需求规格（用例、领域模型、验收标准） |
 | `ddd-feature-dev` | 实现新业务功能 | 分 10 阶段生成 DDD 分层代码 |
 | `api-design` | 设计新接口 | 端点、DTO、错误码、Swagger 注释 |
+| `defect-prevention` | 实现前 / 提交前（所有业务变更） | 命中失误模式清单 + 防线 + 回归证据 |
 | `tdd-workflow` | 写测试、修 bug、补覆盖 | 红-绿-重构的测试代码 |
 | `ddd-code-review` | 合并前架构审查 | P0/P1/P2 架构问题报告 |
 | `go-code-review` | 合并前代码质量审查 | Critical/Major/Minor 问题报告 |
@@ -61,11 +65,11 @@
 根据任务所处阶段，加载对应技能：
 
 ```
-1. 需求  → requirement-clarify       （模糊需求 → 结构化规格）
+1. 需求  → requirement-clarify       （模糊需求 → 结构化规格；新口径沉淀 CONTEXT.md / docs/adr）
 2. 设计  → api-design + ddd-architecture 规则
-3. 实现  → ddd-feature-dev           （10 阶段分层实现）
+3. 实现  → defect-prevention（反推防线）+ ddd-feature-dev / frontend-feature-dev
 4. 测试  → tdd-workflow（后端）/ e2e-workflow（前端强制门禁）
-5. 审查  → ddd-code-review → go-code-review → security-review
+5. 审查  → ddd-code-review → go-code-review → security-review（MR 上另有 AI 审查评论）
 6. 提交  → git-workflow + git-commit-conventions 规则
 7. 发布  → release-checklist
 ```
@@ -86,15 +90,14 @@
 
 1. 已加载任务阶段对应的 skill
 2. 已了解相关 rules 的硬约束
-3. 新模块在 `internal/` 下，且知晓 `app/wire.go` 注册要求
-4. 领域层不引入第三方依赖，biz 层不写业务规则
+3. 已浏览 `CONTEXT.md` 最新口径与相关 `docs/adr/`；新提案与 ADR 冲突时显式指出，禁止静默覆盖
+4. 新模块在 `internal/` 下，且知晓 `app/wire.go` 注册要求
+5. 领域层不引入第三方依赖，biz 层不写业务规则（守卫测试会拦截）
 
 ## 五、提交前必检
 
 ```bash
-go build ./...        # 编译通过
-go vet ./...          # 静态分析通过
-go test -race ./...   # 测试通过（make test）
+make ci              # 聚合门禁：全进程编译 + vet + 全量测试（含 tests/architecture 架构守卫）
 
 # 涉及 web/ 且命中强制场景时追加：
 cd web/{project}
@@ -104,7 +107,7 @@ npm run e2e           # mock 模式：本地门禁
 npm run e2e:ci        # ci 模式：流水线门禁（禁 only / 重试 / JUnit）
 ```
 
-- 前端 e2e 未通过时禁止提交；发布前需追加 `npm run e2e:live`（live 模式，仅冒烟）
+- `make ci` 未通过时禁止提交（架构守卫违规即失败，不依赖自觉）；发布前需追加 `npm run e2e:live`（live 模式，仅冒烟）
 - 三项代码审查通过（架构 / 质量 / 安全）
 - 提交信息符合 Conventional Commits
 - 无敏感文件、调试代码、临时文件
@@ -122,6 +125,8 @@ npm run e2e:ci        # ci 模式：流水线门禁（禁 only / 重试 / JUnit�
 - 前端请求走统一 request 封装，禁止组件内直接 fetch
 - `web/` 下每个项目独立，禁止跨项目 import 源码
 - 前端命中强制场景时 e2e 门禁不可跳过，mock 必须与后端契约一致
+- 架构红线由 `tests/architecture/` 守卫机器强制：修改红线必须同步更新守卫测试
+- 用户确认的新口径/术语/边界必须沉淀到 `CONTEXT.md`（追加式）；架构选型变更必须建 `docs/adr/`，禁止静默覆盖既有 ADR
 - e2e 模式统一由 `web/{project}/e2e/mode.ts` 解析，禁止在多处硬编码 `process.env.E2E_MODE`；live 模式只跑冒烟，不替代 mock / ci 全量门禁
 
 ## 七、任务执行协议

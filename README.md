@@ -389,7 +389,7 @@ AGENTS.md                  # 统一入口：任务路由 + 红线 + 必检清单
 │   ├── logging-conventions.md   # 日志与可观测性
 │   ├── git-commit-conventions.md # 分支与提交规范
 │   └── frontend-conventions.md  # 前端 Vue / TS / API 层
-└── .agent/skills/         # 11 份按需加载工作流
+└── .agent/skills/         # 12 份按需加载工作流
     ├── requirement-clarify   # 需求澄清
     ├── ddd-feature-dev       # DDD 功能开发
     ├── api-design            # API 设计
@@ -400,7 +400,8 @@ AGENTS.md                  # 统一入口：任务路由 + 红线 + 必检清单
     ├── git-workflow          # 分支 / 提交 / 合并
     ├── release-checklist     # 发布前检查
     ├── frontend-feature-dev  # 前端功能开发
-    └── e2e-workflow          # 前端 e2e 门禁（mock / ci / live 三模式）
+    ├── e2e-workflow          # 前端 e2e 门禁（mock / ci / live 三模式）
+    └── defect-prevention     # 缺陷反推防线（实现前 + 提交前）
 ```
 
 全流程路由：需求 → 设计 → 实现 → 测试 → 审查 → 提交 → 发布，详见 [AGENTS.md](AGENTS.md)。
@@ -410,5 +411,7 @@ AGENTS.md                  # 统一入口：任务路由 + 红线 + 必检清单
 | 文档 | 说明 |
 |------|------|
 | [架构原理](docs/architecture.md) | DDD 分层设计、模块隔离、中间件链、启动流程 |
+| [CONTEXT.md](CONTEXT.md) | 领域口径与决策日志（追加式，AI 跨会话记忆） |
+| [ADR](docs/adr/) | 架构决策记录（为什么这样设计） |
 | [功能差距分析](docs/feature-gap-analysis.md) | 框架已实现 vs 待实现功能清单 |
 | [Swagger API](http://localhost:8080/swagger/index.html) | 在线 API 文档（启动后访问） |

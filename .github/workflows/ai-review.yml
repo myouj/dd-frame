@@ -1,0 +1,60 @@
+name: AI Review
+
+# MR AI 代码审查（借鉴生产实践）：
+# - 仅 PR 触发，backend / frontend 两个 job 按文件模式分流
+# - continue-on-error：审查失败不阻断合并，仅产出评论
+# - 需要 Secret：AI_REVIEW_API_KEY（OpenAI 兼容 API Key）
+# - 可选变量：AI_API_URL（默认火山方舟）、AI_MODEL
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      AI_REVIEW_SCOPE: "Go 后端"
+      AI_REVIEW_PROMPT_FILE: "backend.md"
+      AI_REVIEW_FILE_PATTERN: '(^|/)(Dockerfile[^/]*|Makefile|go\.mod)$|\.go$|\.sql$|\.ya?ml$'
+      AI_REVIEW_EXCLUDE_PATTERN: '^web/|(^|/)(vendor|node_modules|dist)/|(^|/)go\.sum$|^\.github/'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 运行 AI 审查
+        env:
+          AI_API_KEY: ${{ secrets.AI_REVIEW_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash aireview/run.sh
+
+  frontend:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      AI_REVIEW_SCOPE: "Vue 前端"
+      AI_REVIEW_PROMPT_FILE: "frontend.md"
+      AI_REVIEW_FILE_PATTERN: '^web/.*\.(vue|ts|tsx|js|jsx|scss|css)$'
+      AI_REVIEW_EXCLUDE_PATTERN: '(^|/)(node_modules|dist)/|\.spec\.ts$'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 运行 AI 审查
+        env:
+          AI_API_KEY: ${{ secrets.AI_REVIEW_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash aireview/run.sh

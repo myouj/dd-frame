@@ -111,6 +111,9 @@ description: Clarify vague product requirements into structured, implementable s
 ## 衔接
 
 需求确认后：
-1. 调用 `ddd-feature-dev` 按 DDD 分层实现
-2. 调用 `api-design` 设计 HTTP 接口
-3. 调用 `tdd-workflow` 补齐测试
+1. 用户确认的新口径/术语/边界写入根 `CONTEXT.md`（追加式，见其使用规则）
+2. 涉及架构选型变更的，同步在 `docs/adr/` 建 ADR
+3. 实现前调用 `defect-prevention` 识别命中模式并定防线
+4. 调用 `ddd-feature-dev` 按 DDD 分层实现
+5. 调用 `api-design` 设计 HTTP 接口
+6. 调用 `tdd-workflow` 补齐测试

@@ -2,7 +2,7 @@
 # dd-frame Makefile
 # =============================================================================
 
-.PHONY: help build build-all run run-server run-admin run-job test vet clean \
+.PHONY: help build build-all run run-server run-admin run-job test vet ci clean \
         proto proto-gen proto-deps proto-buf proto-lint proto-breaking \
         lint port-check kill-port db-init db-down db-status db-step db-seed \
         swagger swagger-deps tidy check all \
@@ -174,6 +174,8 @@ db-seed: ## 初始化种子数据（admin 角色/用户/权限）
 # ---------------------------------------------------------------------------
 
 check: vet test ## 编译检查 + 测试
+
+ci: build-all vet test ## 聚合门禁：全进程编译 + 静态分析 + 全量测试（含 tests/architecture 架构守卫）
 
 all: tidy proto-gen build-all test ## 完整构建流程
 
