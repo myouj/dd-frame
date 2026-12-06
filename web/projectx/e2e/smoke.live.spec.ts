@@ -4,8 +4,9 @@
  * 前置条件：后端已启动、已执行 make db-seed、VITE_API_PROXY 指向正确地址。
  */
 import { expect, test } from '@playwright/test'
+import { resolveE2eMode } from './mode'
 
-test.skip(process.env.E2E_MODE !== 'live', '需启动后端并设置 E2E_MODE=live')
+test.skip(resolveE2eMode() !== 'live', '需启动后端并设置 E2E_MODE=live')
 
 test('真实后端：登录并进入订单页', async ({ page }) => {
   await page.goto('/login')

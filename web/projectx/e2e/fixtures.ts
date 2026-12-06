@@ -1,11 +1,15 @@
 /**
  * e2e 公共夹具
  *
- * 默认拦截 /api/v1/** 返回契约一致的 mock 响应，因此不需要启动后端即可运行。
- * 设置 E2E_MODE=live 时不安装 mock，走真实后端（用于发布前冒烟）。
+ * mock / ci 模式拦截 /api/v1/** 返回契约一致的 mock 响应，无需启动后端。
+ * live 模式不安装 mock，走真实后端（用于联调与发布前冒烟）。
+ * 模式解析复用 e2e/mode.ts，与 playwright.config.ts 保持单一事实来源。
  */
 import { test as base, expect, type Page, type Route } from '@playwright/test'
 import type { ApiResponse, CreateOrderResult, CurrentUser, LoginResult } from '../src/api/types'
+import { resolveE2eMode, usesMock } from './mode'
+
+const e2eMode = resolveE2eMode()
 
 export const TOKEN_KEY = 'projectx_token'
 export const ORDER_NO = 'E2E202612060001'
@@ -103,7 +107,7 @@ export const test = base.extend<{ mockApi: MockApi }>({
   mockApi: [
     async ({ page }, use) => {
       const mock: MockApi = { requests: [] }
-      if (process.env.E2E_MODE !== 'live') {
+      if (usesMock(e2eMode)) {
         await page.route('**/api/v1/**', (route) => handleMock(route, mock))
       }
       await use(mock)

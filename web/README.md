@@ -53,7 +53,8 @@ cd {new-project}
 # 1. 修改 package.json 的 name
 # 2. 修改 .env 中的 VITE_PORT（避免与已有项目冲突）
 # 3. 修改 playwright.config.ts 的 E2E_PORT（避免与已有项目冲突）
-# 4. 按需删除不需要的 api / views / components
+# 4. 保留 e2e/mode.ts 与 package.json 的 e2e / e2e:ci / e2e:ui / e2e:live 脚本
+# 5. 按需删除不需要的 api / views / components
 npm install
 npm run dev
 ```
@@ -77,19 +78,29 @@ npm run dev
 
 ```bash
 cd web/projectx
-npm run e2e          # 默认 mock，自动拉起 5188 端口的 Vite，无需后端
-npm run e2e:ui       # 交互调试，可回放 trace
-npm run e2e:live     # 真实后端冒烟（需先启动后端 + make db-seed）
+npm run e2e          # mock（默认）：本地自检，自动拉起 5188 端口的 Vite，无需后端
+npm run e2e:ci       # ci：流水线门禁，禁 test.only + 重试 2 次 + JUnit 报告
+npm run e2e:ui       # mock 交互调试，可回放 trace
+npm run e2e:live     # live：真实后端冒烟（需先启动后端 + make db-seed）
 ```
+
+三种标准模式由 `e2e/mode.ts` 的 `resolveE2eMode()` 单一解析，`playwright.config.ts` 与 `e2e/fixtures.ts` 共用结果；未设置 `E2E_MODE` 时 `CI` 环境默认 `ci`、本地默认 `mock`，非法值直接报错。
+
+| 模式 | 命令 | 触发时机 | 数据源 | 断言严格度 | 门禁行为 |
+|------|------|----------|--------|------------|----------|
+| `mock`（默认） | `npm run e2e` | 本地开发、提交前 | mock 拦截 `/api/v1/**` | 三层全量：可见结果 + 请求契约 + 错误路径 | 提交前必过 |
+| `ci` | `npm run e2e:ci` | CI 流水线、合并前 | 同 mock | 三层 + 禁 only + 重试 + JUnit | 阻断合并 |
+| `live` | `npm run e2e:live` | 联调、发布前 | 真实后端 | 冒烟级，仅用户可见结果 | 发布前必过 |
 
 **强制触发**：认证 / 授权链路（登录、401、路由守卫）、公共请求封装 `request.ts`、跨页主流程、后端 DTO 或接口契约变更、发布前冒烟。仅样式 / 文案 / 独立展示组件改动可跳过。
 
 - 现有 6 条用例：未登录跳转、登录成功、登录失败错误码、401 清 Token、创建→提交→取消主流程、业务错误码展示（另 1 条 live 冒烟默认跳过）
 - mock 严格对齐后端契约，并断言 `Authorization`、form-urlencoded 等请求细节
-- e2e 使用独立端口 `E2E_PORT`（默认 5188），避免占用开发中的 5173；失败截图与上下文在 `test-results/`
-- 提交前顺序：`npm run typecheck` → `npm run build` → `npm run e2e`；发布前追加 `npm run e2e:live`
+- `live` 只运行 `smoke.live.spec.ts`，不向真实后端注入错误码、不校验 mock 请求日志
+- e2e 使用独立端口 `E2E_PORT`（默认 5188），避免占用开发中的 5173；失败截图与上下文在 `test-results/`，ci 另有 `test-results/junit.xml`
+- 提交前顺序：`npm run typecheck` → `npm run build` → `npm run e2e`；流水线追加 `npm run e2e:ci`；发布前追加 `npm run e2e:live`
 
-新增前端项目时，`playwright.config.ts` 的 `E2E_PORT` 必须避开已有项目。
+新增前端项目时，需连同 `e2e/mode.ts` 与三种模式脚本一并复制；`playwright.config.ts` 的 `E2E_PORT` 必须避开已有项目。
 
 ## 规范
 

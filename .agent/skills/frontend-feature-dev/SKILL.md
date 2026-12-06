@@ -96,17 +96,19 @@ async function handleSubmit() {
 cd web/{project}
 npm run typecheck   # 类型检查（含 e2e 代码）
 npm run build       # 生产构建
-npm run e2e         # Playwright e2e，见下方触发条件
+npm run e2e         # mock 模式，本地自检
+npm run e2e:ci      # ci 模式，流水线门禁（禁 only / 重试 / JUnit）
 ```
 
 **必须执行 e2e 的场景**：认证 / 授权链路、公共请求封装（`request.ts`）、跨页主流程、后端 DTO 或接口契约变更、发布前冒烟。仅样式 / 文案 / 独立展示组件改动可跳过，但 typecheck 与 build 不可跳过。
 
 e2e 编写要点：
 
-- 默认 mock `**/api/v1/**`，无需后端；mock 必须与真实 DTO 契约一致
+- 三种模式 `mock` / `ci` / `live` 由 `e2e/mode.ts` 单一解析，用例与配置共用；矩阵见 `e2e-workflow`
+- mock / ci 模式拦截 `**/api/v1/**`，无需后端；mock 必须与真实 DTO 契约一致
 - 断言用户可见结果 + 请求契约（Token / Content-Type / body）+ 错误路径
 - 未登录跳转、401 清 Token、业务错误码展示至少各有一条用例
-- 详细流程加载 `e2e-workflow` 技能
+- live 模式只做真实后端冒烟，不注入错误码；详细流程加载 `e2e-workflow` 技能
 
 联调前确认 `.env` 中 `VITE_API_PROXY` 指向正确后端地址；发布前运行 `npm run e2e:live` 做真实后端冒烟。
 
@@ -124,7 +126,8 @@ cd web/{new-project}
 2. `.env.example` 的 `VITE_PORT`（避免端口冲突）
 3. `playwright.config.ts` 的 `E2E_PORT`（避免与已有项目冲突）
 4. `src/api/request.ts` 的 `TOKEN_KEY`（加项目前缀）及 `e2e/fixtures.ts` 的同名常量
-5. 删除不需要的 api / views / components
+5. 保留 `e2e/mode.ts` 与 `package.json` 的 `e2e` / `e2e:ci` / `e2e:ui` / `e2e:live` 脚本，确保三种模式可用
+6. 删除不需要的 api / views / components
 
 ## 检查清单
 
@@ -133,9 +136,9 @@ cd web/{new-project}
 - [ ] 权限判断在 store 中集中处理
 - [ ] 页面组件无业务逻辑
 - [ ] 错误展示包含错误码
-- [ ] 类型检查、构建与 e2e（触发时）全部通过
+- [ ] 类型检查、构建与 e2e（触发时）全部通过，本地 mock 与流水线 ci 均覆盖
 - [ ] 正常与错误路径均有 e2e 用例覆盖
-- [ ] e2e mock 与后端契约一致
+- [ ] e2e mock 与后端契约一致，模式统一走 `e2e/mode.ts`
 
 ## 衔接
 

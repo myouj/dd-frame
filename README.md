@@ -400,7 +400,7 @@ AGENTS.md                  # 统一入口：任务路由 + 红线 + 必检清单
     ├── git-workflow          # 分支 / 提交 / 合并
     ├── release-checklist     # 发布前检查
     ├── frontend-feature-dev  # 前端功能开发
-    └── e2e-workflow          # 前端 e2e 测试门禁
+    └── e2e-workflow          # 前端 e2e 门禁（mock / ci / live 三模式）
 ```
 
 全流程路由：需求 → 设计 → 实现 → 测试 → 审查 → 提交 → 发布，详见 [AGENTS.md](AGENTS.md)。

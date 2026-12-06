@@ -95,13 +95,22 @@ web/{project}/
 工程约定：
 
 - 使用 Playwright，用例放 `e2e/`，配置放 `playwright.config.ts`，禁止散落在 `src/`
-- 默认 mock `**/api/v1/**`，无需启动后端；`E2E_MODE=live` 时才走真实后端
+- 必须支持三种标准模式，由 `e2e/mode.ts` 的 `resolveE2eMode()` 单一解析，禁止在别处读 `process.env.E2E_MODE` 判断模式：
+
+| 模式 | 命令 | 触发时机 | 数据源 | 断言严格度 | 门禁行为 |
+|------|------|----------|--------|------------|----------|
+| `mock`（默认） | `npm run e2e` | 本地开发、提交前 | mock 拦截 `/api/v1/**` | 三层全量 | 提交前必过 |
+| `ci` | `npm run e2e:ci` | 流水线、合并前 | 同 mock | 三层 + 禁 only + 重试 + JUnit | 阻断合并 |
+| `live` | `npm run e2e:live` | 联调、发布前 | 真实后端 | 冒烟级，仅用户可见结果 | 发布前必过 |
+
+- 未设置 `E2E_MODE` 时，`CI` 环境解析为 `ci`、本地解析为 `mock`；非法值直接报错
 - mock 响应必须与后端契约一致，禁止伪造字段或状态值来「骗过」测试
 - e2e 使用独立端口 `E2E_PORT`（默认 5188），禁止复用开发中的 dev server
 - 选择器优先级：`getByRole` > `getByLabel` > `getByText` > `data-testid` > CSS
 - 禁止固定 sleep（用 `expect` 轮询），禁止提交 `test.only`
-- 每个主流程至少断言三层：用户可见结果、请求契约（Token / Content-Type / body）、错误路径
+- mock / ci 模式每个主流程至少断言三层：用户可见结果、请求契约（Token / Content-Type / body）、错误路径
 - 401 必须验证「清除 Token + 跳回登录页」，登录接口自身失败不得触发清 Token
+- live 模式只跑 `smoke.live.spec.ts`，禁止向真实后端注入错误码或断言 mock 请求日志
 
 详见 `.agent/skills/e2e-workflow/SKILL.md`。
 
@@ -112,7 +121,8 @@ web/{project}/
 ```bash
 npm run typecheck   # vue-tsc 类型检查（含 e2e 代码）
 npm run build       # 类型检查 + 生产构建
-npm run e2e         # Playwright e2e（触发强制场景时不可跳过）
+npm run e2e         # mock 模式（触发强制场景时不可跳过）
+npm run e2e:ci      # ci 模式（流水线门禁）
 ```
 
 发布前额外执行 `npm run e2e:live`（需先启动后端并执行 `make db-seed`）。

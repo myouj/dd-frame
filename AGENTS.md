@@ -54,7 +54,7 @@
 | `git-workflow` | 建分支、提交、合并 | 合规分支与提交、审查流程 |
 | `release-checklist` | 发布上线前 | 8 阶段发布门禁报告 |
 | `frontend-feature-dev` | 前端加页面 / 对接接口 | Vue 分层代码与类型校验 |
-| `e2e-workflow` | 前端认证 / 请求封装 / 主流程 / 契约变更 | Playwright mock 用例与 e2e 门禁报告 |
+| `e2e-workflow` | 前端认证 / 请求封装 / 主流程 / 契约变更 | Playwright 用例、mock/ci/live 模式选择与 e2e 门禁报告 |
 
 ## 三、全流程任务路由
 
@@ -100,10 +100,11 @@ go test -race ./...   # 测试通过（make test）
 cd web/{project}
 npm run typecheck     # 类型检查
 npm run build         # 生产构建
-npm run e2e           # Playwright e2e 门禁
+npm run e2e           # mock 模式：本地门禁
+npm run e2e:ci        # ci 模式：流水线门禁（禁 only / 重试 / JUnit）
 ```
 
-- 前端 e2e 未通过时禁止提交；发布前需追加 `npm run e2e:live`
+- 前端 e2e 未通过时禁止提交；发布前需追加 `npm run e2e:live`（live 模式，仅冒烟）
 - 三项代码审查通过（架构 / 质量 / 安全）
 - 提交信息符合 Conventional Commits
 - 无敏感文件、调试代码、临时文件
@@ -121,6 +122,7 @@ npm run e2e           # Playwright e2e 门禁
 - 前端请求走统一 request 封装，禁止组件内直接 fetch
 - `web/` 下每个项目独立，禁止跨项目 import 源码
 - 前端命中强制场景时 e2e 门禁不可跳过，mock 必须与后端契约一致
+- e2e 模式统一由 `web/{project}/e2e/mode.ts` 解析，禁止在多处硬编码 `process.env.E2E_MODE`；live 模式只跑冒烟，不替代 mock / ci 全量门禁
 
 ## 七、任务执行协议
 
