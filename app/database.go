@@ -23,7 +23,8 @@ func InitDatabase(cfg *DatabaseConfig) (*gorm.DB, error) {
 		return nil, nil
 	}
 
-	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+	// multiStatements=true 供 golang-migrate 执行内嵌的多语句 SQL 迁移文件
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%d)/%s?charset=utf8mb4&parseTime=True&loc=Local&multiStatements=true",
 		cfg.User, cfg.Password, cfg.Host, cfg.Port, cfg.DBName)
 
 	var gormLogLevel logger.LogLevel

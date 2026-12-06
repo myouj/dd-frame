@@ -8,17 +8,30 @@ import (
 
 // Config 应用总配置
 type Config struct {
-	Server    ServerConfig    `mapstructure:"server"`
-	Database  DatabaseConfig  `mapstructure:"database"`
-	Redis     RedisConfig     `mapstructure:"redis"`
-	JWT       JWTConfig       `mapstructure:"jwt"`
-	RBAC      RBACConfig      `mapstructure:"rbac"`
-	Log       LogConfig       `mapstructure:"log"`
-	Tracing   TracingConfig   `mapstructure:"tracing"`
-	Metrics   MetricsConfig   `mapstructure:"metrics"`
-	RateLimit RateLimitConfig `mapstructure:"ratelimit"`
-	Storage   StorageConfig   `mapstructure:"storage"`
-	Cron      CronConfig      `mapstructure:"cron"`
+	Server    ServerConfig               `mapstructure:"server"`
+	Database  DatabaseConfig             `mapstructure:"database"`
+	Redis     RedisConfig                `mapstructure:"redis"`
+	JWT       JWTConfig                  `mapstructure:"jwt"`
+	RBAC      RBACConfig                 `mapstructure:"rbac"`
+	Log       LogConfig                  `mapstructure:"log"`
+	Tracing   TracingConfig              `mapstructure:"tracing"`
+	Metrics   MetricsConfig              `mapstructure:"metrics"`
+	RateLimit RateLimitConfig            `mapstructure:"ratelimit"`
+	Storage   StorageConfig              `mapstructure:"storage"`
+	Cron      CronConfig                 `mapstructure:"cron"`
+	XXLJob    XXLJobConfig               `mapstructure:"xxljob"`
+	Profiles  map[string]ProfileOverride `mapstructure:"profiles"`
+}
+
+// XXLJobConfig xxl-job 执行器配置
+type XXLJobConfig struct {
+	Enabled      bool   `mapstructure:"enabled"`
+	ServerAddr   string `mapstructure:"server_addr"`   // 调度中心地址，如 http://127.0.0.1:8080/xxl-job-admin
+	AccessToken  string `mapstructure:"access_token"`  // 通信令牌
+	ExecutorIP   string `mapstructure:"executor_ip"`   // 执行器 IP，为空自动获取
+	ExecutorPort string `mapstructure:"executor_port"` // 执行器端口，默认 9999
+	RegistryKey  string `mapstructure:"registry_key"`  // 执行器名称（AppName）
+	LogDir       string `mapstructure:"log_dir"`       // 任务日志目录
 }
 
 // ServerConfig 服务器配置

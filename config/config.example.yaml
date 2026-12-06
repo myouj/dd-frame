@@ -114,3 +114,37 @@ cron:
   enabled: false           # 是否启用定时任务调度器
   locker: memory           # 分布式锁后端：memory / redis
   key_prefix: "cron:lock:" # Redis 锁 key 前缀（仅 redis 后端生效）
+
+# ---------------------------------------------------------------------------
+# 多进程画像（可选覆盖）
+# ---------------------------------------------------------------------------
+# 每个进程入口（server / admin / job）有一套内置默认画像，这里可按字段覆盖：
+#   auth_mode  : none / jwt / jwt+rbac
+#   need_db    : 是否需要数据库连接
+#   need_redis : 是否需要 Redis 连接
+#   modules    : 启用的业务模块列表（未列出的模块不注册任何路由）
+#   swagger    : 是否挂载 Swagger UI
+#   http_port  : 进程监听端口（覆盖 server.http_port）
+profiles:
+  server:
+    auth_mode: jwt+rbac
+    modules: [auth, order]
+  admin:
+    auth_mode: jwt+rbac
+    modules: [auth]
+    http_port: 8082
+  job:
+    auth_mode: none
+    modules: []
+
+# ---------------------------------------------------------------------------
+# xxl-job 执行器（仅 job 进程使用）
+# ---------------------------------------------------------------------------
+xxljob:
+  enabled: false                              # 是否启用（job 进程需为 true）
+  server_addr: "http://127.0.0.1:8080/xxl-job-admin"  # 调度中心地址
+  access_token: ""                            # 通信令牌
+  executor_ip: ""                             # 执行器 IP，空则自动获取
+  executor_port: "9999"                       # 执行器回调端口
+  registry_key: "dd-frame-executor"           # 执行器 AppName
+  log_dir: ""                                 # 任务日志目录

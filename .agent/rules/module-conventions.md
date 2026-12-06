@@ -1,6 +1,6 @@
 ---
 description: 项目模块创建与文件组织规范。创建新模块或修改项目结构时自动应用。
-globs: ["internal/_template/**/*.go", "internal/**/wire.go", "app/wire.go"]
+globs: ["internal/_template/**/*.go", "internal/**/wire.go", "app/wire.go", "app/modules.go", "app/profile.go"]
 ---
 
 # 模块与项目结构规范
@@ -24,7 +24,11 @@ globs: ["internal/_template/**/*.go", "internal/**/wire.go", "app/wire.go"]
 2. 全局替换 `EntityName` → 实际领域名
 3. 修改 import 路径中的 `_template` → `{module}`
 4. 按 DDD 顺序填充：domain → model → biz → service → api → wire
-5. 在 `app/wire.go` 注册模块路由
+5. 在 `app/modules.go` 的 `registeredModules` 注册模块（模块名 → 注册函数）
+6. 在需要该模块的进程画像 `ProcessProfile.Modules` 中加入模块名（如 `server`、`admin`）
+7. 若模块需要建表，在 `migrations/` 新增 up/down SQL，并在相关进程的 profile 确保 `need_db: true`
+
+模块只在画像显式启用的进程中注册路由；未启用时既不注册路由，也不初始化其依赖。`jwt+rbac` 模式要求模块列表中包含 `auth`。
 
 ## 模块文件结构
 
