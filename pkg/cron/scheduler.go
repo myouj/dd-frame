@@ -160,15 +160,15 @@ type Scheduler struct {
 }
 
 type jobInfo struct {
-	Name     string
-	Spec     string
-	EntryID  cron.EntryID
+	Name    string
+	Spec    string
+	EntryID cron.EntryID
 }
 
 // Config 调度器配置
 type Config struct {
 	Enabled   bool   `mapstructure:"enabled"`
-	Locker    string `mapstructure:"locker"`    // memory / redis
+	Locker    string `mapstructure:"locker"`     // memory / redis
 	KeyPrefix string `mapstructure:"key_prefix"` // Redis 锁 key 前缀
 }
 

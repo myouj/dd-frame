@@ -174,18 +174,8 @@ func Wire(db *gorm.DB, jwtMgr *auth.JWTManager, seedEnabled bool) (*api.AuthAPI,
 	// API 层
 	authAPI := api.NewAuthAPI(appSvc, checker)
 
-	// 种子数据
+	// 种子数据（表结构由 golang-migrate 迁移负责，这里只写数据）
 	if seedEnabled {
-		// 自动迁移表结构
-		if err := db.AutoMigrate(
-			&authmodel.UserModel{},
-			&authmodel.RoleModel{},
-			&authmodel.PermissionModel{},
-			&authmodel.UserRoleModel{},
-			&authmodel.RolePermissionModel{},
-		); err != nil {
-			applog.Info("auth: auto migrate failed", "error", err)
-		}
 		seedData(bizSvc)
 	}
 

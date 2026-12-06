@@ -201,32 +201,68 @@ sequenceDiagram
 全局中间件按顺序注册，每个均为独立模块，通过配置开关控制：
 
 ```
-请求 → Recovery → CORS → otelgin(Tracing) → RequestID → Metrics → Logger
-         ↓              ↓                        ↓          ↓        ↓
-      panic恢复     跨域处理    自动创建Span     UUID生成   指标采集   日志(含traceID)
+请求 → Recovery → CORS → otelgin(Tracing) → RequestID → RateLimiter → Metrics → Logger
+         ↓              ↓                        ↓          ↓           ↓       ↓
+      panic恢复     跨域处理    自动创建Span     UUID生成   限流       指标采集   日志(含traceID)
 ```
 
 路由级中间件（按需添加）：
 
 ```
-/api/v1/*      → RequireAuth (JWT)
+/api/v1/*      → RequireAuth (JWT)（是否挂载由进程画像 AuthMode 决定）
 /api/v1/user/* → RequireAuth + RequirePermission (RBAC)
 ```
 
-## 启动流程
+## 多进程架构
+
+框架采用「多进程模块化单体」：多个独立进程共享同一套基础设施与组合根，但通过**进程画像（ProcessProfile）**独立声明授权模式、所需基础设施与启用的模块集合。
 
 ```
-main.go
+cmd/server ─┐
+cmd/admin  ─┼─→ app.Bootstrap(configPath, processName)
+cmd/job    ─┘        │
+                     ├── Config.Load + InitLogger + InitMetrics + InitTracing
+                     ├── ResolveProfile      ← 内置画像 + config.yaml profiles 覆盖 + 校验
+                     ├── InitDatabase/Redis  ← 仅当画像 NeedDB/NeedRedis 为 true
+                     │
+                     ├─(HTTP 进程)─→ app.Wire(cfg, profile)
+                     │                  ├── 按 AuthMode 挂认证中间件（none/jwt/jwt+rbac）
+                     │                  └── 按 profile.Modules 注册模块（未启用则不注册）
+                     │               → app.RunServer(ctx, port, router)
+                     │
+                     └─(job 进程)─→ app.NewExecutor(cfg, registry) → xxl.Run()
+```
+
+三个内置画像：
+
+| 进程 | 授权模式 | 模块 | NeedDB | NeedRedis |
+|------|----------|------|--------|-----------|
+| server | `jwt+rbac` | auth, order | ✓ | ✓ |
+| admin | `jwt+rbac` | auth | ✓ | — |
+| job | `none` | （无） | ✓ | — |
+
+画像字段可在 `config.yaml` 的 `profiles.{name}` 下按字段覆盖。启动时校验：未知模块、重复模块、`jwt+rbac` 未启用 auth 模块都会直接拒绝启动。
+
+## 数据库迁移
+
+表结构由 `golang-migrate` 管理，SQL 脚本通过 `go:embed` 编译进二进制（`migrations/embed.go`）。`cmd/dbinit` 提供 `up / down / steps / status / seed` 动作。
+
+迁移使用 GORM 连接池借出的专用连接（`mysql.WithConnection`），避免 `WithInstance` 在 `Close()` 时关闭共享连接池；DSN 需带 `multiStatements=true` 以支持多语句脚本。种子数据（`--seed`）只写数据，不建表。
+
+## 启动流程（server 进程）
+
+```
+cmd/server/main.go（或兼容入口 main.go）
   │
-  ├── app.LoadConfig()         ← Viper 加载 config/config.yaml
-  ├── app.InitLogger()         ← Zap 结构化日志
-  ├── app.InitTracing()        ← OpenTelemetry（未启用时 Noop）
-  ├── app.InitDatabase()       ← GORM + MySQL（未配置时跳过）
-  ├── app.InitRedis()          ← go-redis（未配置时跳过）
-  ├── app.Wire()               ← IoC 装配所有模块 + 注册中间件
-  │   ├── /health, /ready      ← 健康检查端点
-  │   ├── /metrics             ← Prometheus 端点（配置启用时）
-  │   ├── /swagger/*           ← Swagger UI（非 release 模式）
-  │   └── /api/v1/*            ← 业务路由
-  └── app.RunServer()          ← 启动 Gin HTTP（优雅关闭）
+  ├── app.ConfigPath()         ← --config > DD_CONFIG > 默认值
+  ├── app.RunHTTPProcess(cfg, "server")
+  │     ├── app.Bootstrap()    ← LoadConfig + InitLogger + InitMetrics + InitTracing
+  │     │                       + ResolveProfile + 按画像初始化 DB/Redis
+  │     ├── app.Wire()         ← IoC 按画像装配模块与授权
+  │     │                       ├── /health, /ready ← 健康检查端点
+  │     │                       ├── /metrics        ← Prometheus 端点（配置启用时）
+  │     │                       └── /api/v1/*       ← 业务路由
+  │     └── app.RunServer()    ← 启动 Gin HTTP，等待 SIGTERM/SIGINT 优雅关闭
+  └── app.Close()              ← 逆序释放 Cron → Redis → DB → Tracing → 日志缓冲
+```
 ```

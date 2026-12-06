@@ -30,6 +30,9 @@ Thumbs.db
 # Config (sensitive)
 config/config.yaml
 
+# Local agent workspace data
+.workbuddy/
+
 # Buf generated
 proto/gen/
 

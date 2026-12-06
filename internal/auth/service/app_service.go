@@ -107,11 +107,11 @@ type UpdateRoleInput struct {
 
 // RoleOutput 角色出参
 type RoleOutput struct {
-	ID          int64             `json:"id"`
-	Code        string            `json:"code"`
-	Name        string            `json:"name"`
-	Description string            `json:"description"`
-	Status      int               `json:"status"`
+	ID          int64               `json:"id"`
+	Code        string              `json:"code"`
+	Name        string              `json:"name"`
+	Description string              `json:"description"`
+	Status      int                 `json:"status"`
 	Permissions []*PermissionOutput `json:"permissions,omitempty"`
 }
 
